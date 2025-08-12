@@ -1,0 +1,76 @@
+{
+  "name": "lesson_pack",
+  "version": "0.2.0",
+  "inputs": {
+    "subject": "string",
+    "grade": "number",
+    "language": "string",
+    "classEmail": "string"
+  },
+  "graph": [
+    {
+      "id": "outline",
+      "kind": "LLM",
+      "uses": "openai:gpt-4o",
+      "prompt": "Create a {{input.grade}} {{input.subject}} lesson outline in {{input.language}} with sections and key terms."
+    },
+    {
+      "id": "sources",
+      "kind": "Retrieval",
+      "requires": [
+        "outline"
+      ],
+      "retrieval": {
+        "topK": 5,
+        "query": "{{outline}}"
+      }
+    },
+    {
+      "id": "expand",
+      "kind": "LLM",
+      "uses": "anthropic:claude-3-5-sonnet",
+      "requires": [
+        "outline",
+        "sources"
+      ],
+      "prompt": "Expand the outline using these sources: {{sources}}"
+    },
+    {
+      "id": "quiz",
+      "kind": "LLM",
+      "uses": "openai:gpt-4o-mini",
+      "requires": [
+        "expand"
+      ],
+      "prompt": "Create 10 MCQs with answers from: {{expand}}"
+    },
+    {
+      "id": "pkg",
+      "kind": "Merge",
+      "requires": [
+        "quiz"
+      ],
+      "merge": {
+        "from": [
+          "outline",
+          "expand",
+          "quiz"
+        ],
+        "strategy": "concat"
+      }
+    },
+    {
+      "id": "notify",
+      "kind": "Notifier",
+      "requires": [
+        "pkg"
+      ],
+      "notify": {
+        "channel": "resend",
+        "to": "{{input.classEmail}}",
+        "subject": "New lesson pack",
+        "body": "<h3>Lesson ready</h3><pre>{{pkg}}</pre>"
+      }
+    }
+  ]
+}

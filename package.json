@@ -1,0 +1,13 @@
+{
+  "name": "orchestration-engine-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev:orchestrator": "pnpm --filter @orch/orchestrator dev",
+    "dev:console": "pnpm --filter @orch/console dev"
+  }
+}
